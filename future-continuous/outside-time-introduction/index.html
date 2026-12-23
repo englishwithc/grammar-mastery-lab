@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#070818">
+  <meta name="description" content="Outside Time — an animated comic that visualises the Future Continuous for A2 English learners.">
+  <title>Outside Time — A Future Continuous Comic</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="cinema-mode">
+
+  <!-- ==========================================================
+       ACT 1 — THE ANIMATED STORY
+       ========================================================== -->
+  <section id="cinema" class="cinema" aria-label="Animated story: Leo falls into a portal">
+
+    <!-- STREET -->
+    <div class="street-scene" id="streetScene">
+      <div class="sky-glow" aria-hidden="true"></div>
+      <div class="stars" id="streetStars" aria-hidden="true"></div>
+      <div class="moon" aria-hidden="true">
+        <span class="moon-crater c1"></span>
+        <span class="moon-crater c2"></span>
+        <span class="moon-crater c3"></span>
+      </div>
+      <div class="cloud-band" aria-hidden="true"></div>
+      <div class="skyline" id="skylineHost" aria-hidden="true"></div>
+      <div class="horizon-glow" aria-hidden="true"></div>
+
+      <div class="road" aria-hidden="true">
+        <div class="sidewalk"></div>
+        <div class="road-surface"></div>
+        <div class="road-lanes"></div>
+        <div class="road-glow" id="roadGlow"></div>
+      </div>
+
+      <div class="street-sign" aria-hidden="true">
+        <div class="sign-pole"></div>
+        <div class="sign-board"><span>MAPLE ST</span></div>
+      </div>
+
+      <div class="lamp lamp-left" aria-hidden="true">
+        <div class="lamp-light"></div>
+        <div class="lamp-pole"></div>
+        <div class="lamp-arm"></div>
+        <div class="lamp-head"></div>
+      </div>
+      <div class="lamp lamp-right" aria-hidden="true">
+        <div class="lamp-light"></div>
+        <div class="lamp-pole"></div>
+        <div class="lamp-arm"></div>
+        <div class="lamp-head"></div>
+      </div>
+
+      <!-- THE PORTAL (the viewer can see it from the start) -->
+      <div class="portal" id="portal" aria-hidden="true">
+        <div class="portal-beam"></div>
+        <div class="portal-cover">
+          <span class="cover-handle"></span>
+        </div>
+        <div class="portal-rim"></div>
+        <div class="portal-hole">
+          <div class="portal-swirl"></div>
+          <div class="portal-swirl swirl-2"></div>
+          <div class="portal-eye"></div>
+        </div>
+        <div class="portal-ring ring-1"></div>
+        <div class="portal-ring ring-2"></div>
+        <div class="portal-particles" id="portalParticles"></div>
+        <div class="portal-spark s1"></div>
+        <div class="portal-spark s2"></div>
+        <div class="portal-spark s3"></div>
+      </div>
+
+      <!-- LEO WALKING -->
+      <div class="walker" id="walker">
+        <div class="walker-emote" id="walkerEmote">!</div>
+        <svg viewBox="0 0 160 252" class="walker-svg" aria-hidden="true">
+          <ellipse class="walker-shadow" cx="80" cy="242" rx="44" ry="8" fill="#05051a" opacity=".5"/>
+          <g class="walker-body">
+
+            <!-- back arm -->
+            <g class="arm arm-back">
+              <path d="M59 108 Q43 131 46 155" fill="none" stroke="#17132f" stroke-width="25" stroke-linecap="round"/>
+              <path d="M59 108 Q43 131 46 155" fill="none" stroke="#ff9a3c" stroke-width="15" stroke-linecap="round"/>
+              <circle cx="47" cy="160" r="10.5" fill="#f3b07d" stroke="#17132f" stroke-width="5"/>
+            </g>
+
+            <!-- backpack -->
+            <rect x="25" y="97" width="40" height="66" rx="14" fill="#20c7b6" stroke="#17132f" stroke-width="5"/>
+            <rect x="32" y="119" width="23" height="21" rx="7" fill="#139b91" stroke="#17132f" stroke-width="3"/>
+
+            <!-- back leg -->
+            <g class="leg leg-back">
+              <rect x="63" y="150" width="23" height="72" rx="11" fill="#29305c" stroke="#17132f" stroke-width="5"/>
+              <g transform="rotate(-3 64 227)">
+                <ellipse cx="62" cy="228" rx="21" ry="10" fill="#ff5a5a" stroke="#17132f" stroke-width="5"/>
+                <path d="M48 232 Q62 237 77 232" fill="none" stroke="#fff4dc" stroke-width="3.5" stroke-linecap="round"/>
+              </g>
+            </g>
+
+            <!-- torso / hoodie -->
+            <path d="M48 97 Q80 82 112 97 L117 160 Q80 172 43 160 Z" fill="#ff9a3c" stroke="#17132f" stroke-width="6" stroke-linejoin="round"/>
+            <path d="M57 100 Q80 114 103 100" fill="none" stroke="#d97117" stroke-width="4" stroke-linecap="round"/>
+            <path d="M64 140 L96 140 L101 154 Q80 163 59 154 Z" fill="#ef8a2d" stroke="#17132f" stroke-width="4" stroke-linejoin="round"/>
+            <path d="M74 166 L77 177 M86 166 L83 177" fill="none" stroke="#fff4dc" stroke-width="4" stroke-linecap="round"/>
+            <path d="M62 100 Q56 117 58 132" fill="none" stroke="#17132f" stroke-width="10" stroke-linecap="round"/>
+            <path d="M62 100 Q56 117 58 132" fill="none" stroke="#2fe0cc" stroke-width="4" stroke-linecap="round"/>
+
+            <!-- front leg -->
+            <g class="leg leg-front">
+              <rect x="84" y="150" width="23" height="72" rx="11" fill="#29305c" stroke="#17132f" stroke-width="5"/>
+              <g transform="rotate(3 99 227)">
+                <ellipse cx="101" cy="228" rx="21" ry="10" fill="#ff5a5a" stroke="#17132f" stroke-width="5"/>
+                <path d="M87 232 Q101 237 116 232" fill="none" stroke="#fff4dc" stroke-width="3.5" stroke-linecap="round"/>
+              </g>
+            </g>
+
+            <!-- head -->
+            <circle cx="48" cy="66" r="7" fill="#f3b07d" stroke="#17132f" stroke-width="4"/>
+            <circle cx="80" cy="60" r="31" fill="#f3b07d" stroke="#17132f" stroke-width="6"/>
+            <path d="M49 57 C45 37 61 23 80 25 C100 23 116 37 112 57 C105 49 101 44 94 41 C84 50 68 45 60 38 C57 45 53 52 49 57 Z" fill="#2b1b2f" stroke="#17132f" stroke-width="5" stroke-linejoin="round"/>
+            <path d="M64 34 Q78 28 92 33" fill="none" stroke="#4a2f4c" stroke-width="3" stroke-linecap="round"/>
+            <ellipse cx="70" cy="61" rx="5.5" ry="6.5" fill="#fff8ee" stroke="#17132f" stroke-width="3"/>
+            <circle cx="72.5" cy="60" r="2.8" fill="#17132f"/>
+            <circle cx="73.4" cy="58.8" r="0.9" fill="#ffffff"/>
+            <ellipse cx="92" cy="61" rx="5.5" ry="6.5" fill="#fff8ee" stroke="#17132f" stroke-width="3"/>
+            <circle cx="94.5" cy="60" r="2.8" fill="#17132f"/>
+            <circle cx="95.4" cy="58.8" r="0.9" fill="#ffffff"/>
+            <path d="M63 51 Q70 48 76 52 M86 52 Q92 48 99 51" fill="none" stroke="#2b1b2f" stroke-width="3" stroke-linecap="round"/>
+            <path d="M80 67 Q78 71 82 72" fill="none" stroke="#d98a5c" stroke-width="2.5" stroke-linecap="round"/>
+            <path d="M72 79 Q80 87 89 79" fill="none" stroke="#17132f" stroke-width="3.5" stroke-linecap="round"/>
+            <circle cx="62" cy="75" r="6" fill="#ff6d7d" opacity=".42"/>
+            <circle cx="100" cy="75" r="6" fill="#ff6d7d" opacity=".42"/>
+
+            <!-- front arm -->
+            <g class="arm arm-front">
+              <path d="M102 108 Q118 131 115 155" fill="none" stroke="#17132f" stroke-width="25" stroke-linecap="round"/>
+              <path d="M102 108 Q118 131 115 155" fill="none" stroke="#ff9a3c" stroke-width="15" stroke-linecap="round"/>
+              <circle cx="114" cy="160" r="10.5" fill="#f3b07d" stroke="#17132f" stroke-width="5"/>
+            </g>
+          </g>
+        </svg>
+      </div>
+    </div>
+
+    <!-- SPACE OUTSIDE TIME -->
+    <div class="space-scene" id="spaceScene" aria-hidden="true">
+      <div class="space-stars" id="spaceStars"></div>
+      <div class="nebula nebula-1"></div>
+      <div class="nebula nebula-2"></div>
+      <div class="nebula nebula-3"></div>
+      <div class="space-watermark" aria-hidden="true">OUTSIDE TIME</div>
+      <div class="space-orbit orbit-1"></div>
+      <div class="space-orbit orbit-2"></div>
+      <div class="space-orbit orbit-3"></div>
+      <div class="space-halo"></div>
+      <div class="floaty floaty-watch" id="floatWatch"></div>
+      <div class="floaty floaty-cover" id="floatCover"></div>
+      <div class="floaty floaty-earth" id="floatEarth"></div>
+      <div class="space-leo" id="spaceLeo"></div>
+      <div class="space-kicker">NO PAST. NO FUTURE. JUST NOW.</div>
+    </div>
+
+    <div class="cine-vignette" aria-hidden="true"></div>
+    <div class="cine-flash" id="cineFlash" aria-hidden="true"></div>
+
+    <header class="cine-top">
+      <div class="cine-badge" id="cineBadge">TUESDAY <span>•</span> 6:42 P.M.</div>
+      <button id="skipBtn" class="cine-skip" type="button">Skip intro <span aria-hidden="true">→</span></button>
+    </header>
+
+    <div class="caption-bar" id="captionBar">
+      <div class="caption-count" id="captionCount">01 / 05</div>
+      <p class="caption-text" id="captionText">Tuesday, 6:42 p.m. Leo is walking home.</p>
+      <div class="caption-progress" aria-hidden="true">
+        <span class="cap-dot is-on"></span><span class="cap-dot"></span><span class="cap-dot"></span><span class="cap-dot"></span><span class="cap-dot"></span>
+      </div>
+    </div>
+
+    <button id="enterComicBtn" class="enter-comic" type="button">Enter the comic <span aria-hidden="true">→</span></button>
+
+    <!-- START OVERLAY -->
+    <div class="start-overlay" id="startOverlay">
+      <div class="start-stars" id="startStars" aria-hidden="true"></div>
+      <div class="start-inner">
+        <p class="start-kicker"><span class="kicker-line"></span> A FUTURE CONTINUOUS STORY <span class="kicker-line"></span></p>
+        <h1 class="start-logo" aria-label="Outside Time">
+          <span class="logo-outside">OUTSIDE</span>
+          <span class="logo-time">TIME</span>
+        </h1>
+        <p class="start-tagline">One manhole. One boy. <em>No time.</em></p>
+        <p class="start-desc">Watch Leo fall out of Tuesday… and into a place where he can see his past, his present and his future.</p>
+        <button class="start-btn" id="startBtn" type="button">
+          <span class="start-btn-icon" aria-hidden="true">▶</span> Start the story
+        </button>
+        <p class="start-meta">A short animated comic <span>•</span> about 2 minutes</p>
+      </div>
+      <div class="start-edition start-edition-tl">ISSUE 01</div>
+      <div class="start-edition start-edition-br">DECEMBER 16</div>
+    </div>
+  </section>
+
+  <!-- ==========================================================
+       ACT 2 — THE COMIC & MISSIONS
+       ========================================================== -->
+  <section id="comic" class="comic hidden" aria-label="Comic and missions">
+    <div class="comic-halftone" aria-hidden="true"></div>
+    <header class="comic-topbar">
+      <div class="comic-brand">
+        <span class="brand-issue">ISSUE #01</span>
+        <span class="brand-name">OUTSIDE TIME</span>
+      </div>
+      <ol class="page-track" id="pageTrack" aria-label="Progress">
+        <li data-step="1"><span class="track-num">1</span><span class="track-label">Story</span></li>
+        <li data-step="2"><span class="track-num">2</span><span class="track-label">Timeline</span></li>
+        <li data-step="3"><span class="track-num">3</span><span class="track-label">Match</span></li>
+        <li data-step="4"><span class="track-num">4</span><span class="track-label">Write</span></li>
+        <li data-step="5"><span class="track-num">5</span><span class="track-label">Done</span></li>
+      </ol>
+      <button class="top-restart" id="restartBtn" type="button"><svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg> Start again</button>
+    </header>
+    <main id="comicMain" class="comic-main"></main>
+  </section>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="art.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
