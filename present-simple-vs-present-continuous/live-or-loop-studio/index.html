@@ -1,0 +1,2137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Live / Loop Studio</title>
+<style>
+:root {
+  --paper: #fff7ea;
+  --paper-2: #fffdf8;
+  --ink: #1c2436;
+  --muted: #6b7280;
+  --line: #e8dccb;
+  --line-strong: #d9cbb7;
+  --shadow: 0 14px 34px rgba(61, 43, 22, .12);
+  --yellow: #ffd166;
+  --yellow-soft: #fff1c8;
+  --purple: #7c5cff;
+  --purple-soft: #eee9ff;
+  --green: #11a36a;
+  --green-soft: #dcf8ea;
+  --loop: #0e9f8e;
+  --loop-dark: #064e46;
+  --loop-soft: #dff7f2;
+  --live: #f0544a;
+  --live-dark: #7a1e18;
+  --live-soft: #ffe3df;
+  --blue: #3b82f6;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  color: var(--ink);
+  font-family: "Trebuchet MS", "Segoe UI", system-ui, -apple-system, sans-serif;
+  background:
+    radial-gradient(circle at 10% 8%, rgba(255, 209, 102, .34), transparent 28rem),
+    radial-gradient(circle at 92% 86%, rgba(14, 159, 142, .18), transparent 30rem),
+    var(--paper);
+}
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+button:disabled { cursor: not-allowed; }
+button:focus-visible { outline: 4px solid var(--blue); outline-offset: 3px; }
+h1, h2, h3, p { margin: 0; }
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 90;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  min-height: 74px;
+  padding: 10px 22px;
+  background: rgba(255, 247, 234, .93);
+  backdrop-filter: blur(12px);
+  border-bottom: 2px solid rgba(28, 36, 54, .08);
+}
+.brand { display: flex; flex-direction: column; flex-shrink: 0; line-height: .88; letter-spacing: -.02em; }
+.brand-main { font-family: "Arial Rounded MT Bold", "Trebuchet MS", sans-serif; font-size: 24px; font-weight: 900; }
+.brand-slash { color: var(--live); margin: 0 3px; }
+.brand-sub { margin-top: 4px; padding-left: 2px; color: var(--muted); font-size: 11px; font-weight: 800; letter-spacing: .34em; }
+.tabs { display: flex; flex: 1; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.tab-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border: 2px solid transparent;
+  border-radius: 16px;
+  background: transparent;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 900;
+  white-space: nowrap;
+}
+.tab-btn:hover { background: rgba(255, 255, 255, .65); }
+.tab-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: rgba(28, 36, 54, .1);
+  font-size: 12px;
+}
+.tab-btn.active { background: var(--ink); color: #fff; box-shadow: 0 6px 16px rgba(28, 36, 54, .22); }
+.tab-btn.active .tab-num { background: var(--yellow); color: var(--ink); }
+.teacher-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  padding: 9px 14px;
+  border: 2px solid var(--line);
+  border-radius: 999px;
+  background: #fff;
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: .03em;
+  box-shadow: 0 3px 0 #e7dac7;
+}
+.teacher-toggle.active { background: var(--ink); color: #fff; border-color: var(--ink); box-shadow: none; }
+
+main { max-width: 1300px; margin: 0 auto; padding: 22px; }
+.tab-panel { display: none; }
+.tab-panel.active { display: block; animation: panelIn .22s ease both; }
+
+/* ---------- BUILD ---------- */
+.build-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr);
+  gap: 22px;
+  align-items: stretch;
+}
+.stage-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 540px;
+  padding: 18px 20px 14px;
+  overflow: hidden;
+  border-radius: 34px;
+  background: radial-gradient(circle at 50% 38%, #485a8f 0, #2b365e 42%, #1d2742 100%);
+  box-shadow: 0 18px 40px rgba(35, 43, 72, .28);
+}
+.stage-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(90deg, transparent 0 38px, rgba(255, 255, 255, .025) 38px 40px);
+}
+.stage-top, .scene, .stage-dots { position: relative; z-index: 2; }
+.stage-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.who-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .95);
+  color: var(--ink);
+  font-size: 22px;
+  font-weight: 900;
+  box-shadow: 0 8px 18px rgba(0, 0, 0, .18);
+}
+.who-icon { font-size: 22px; line-height: 1; }
+.stage-badges { display: flex; align-items: center; gap: 8px; }
+.pause-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .18);
+  color: #fff;
+  font-size: 22px;
+  font-weight: 900;
+}
+.live-badge {
+  display: none;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: var(--live);
+  color: #fff;
+  font-size: 16px;
+  font-weight: 900;
+  letter-spacing: .1em;
+  box-shadow: 0 8px 18px rgba(240, 84, 74, .38);
+}
+.rec-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: currentColor;
+  animation: blink 1s steps(2, end) infinite;
+}
+.stage-card.is-live .pause-badge { display: none; }
+.stage-card.is-live .live-badge { display: inline-flex; }
+
+.scene {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 300px;
+}
+.spotlight {
+  position: absolute;
+  top: -10%;
+  left: 50%;
+  width: 78%;
+  height: 88%;
+  pointer-events: none;
+  transform: translateX(-50%);
+  background: radial-gradient(ellipse at 50% 30%, rgba(255, 235, 170, .28), transparent 65%);
+}
+.actor, .prop {
+  position: relative;
+  display: inline-block;
+  line-height: 1;
+  filter: drop-shadow(0 12px 12px rgba(0, 0, 0, .25));
+  will-change: transform;
+}
+.actor { z-index: 1; font-size: clamp(5.8rem, 10vw, 9rem); transform-origin: 50% 100%; }
+.prop { z-index: 2; font-size: clamp(3.8rem, 6.8vw, 6rem); transform-origin: 50% 80%; }
+.floor {
+  position: absolute;
+  bottom: 4px;
+  left: 50%;
+  z-index: 0;
+  width: 70%;
+  height: 34px;
+  border-radius: 50%;
+  transform: translateX(-50%);
+  background: radial-gradient(ellipse at center, rgba(0, 0, 0, .4), transparent 70%);
+}
+.stage-card.is-live .actor { animation: actorBob .9s ease-in-out infinite; }
+.stage-card.is-live .prop { animation: propWiggle .55s ease-in-out infinite; }
+.stage-card.is-live .scene[data-anim="play"] .prop { animation: propBounce .55s cubic-bezier(.3, 1.6, .5, 1) infinite; }
+.stage-card.is-live .scene[data-anim="rain"] .actor { animation: cloudDrift 2.4s ease-in-out infinite; }
+.stage-card.is-live .scene[data-anim="rain"] .prop { animation: rainFall 1.1s ease-in infinite; }
+.stage-card.is-live .scene[data-anim="sleep"] .actor { animation: sleepSway 2s ease-in-out infinite; }
+.stage-card.is-live .scene[data-anim="sleep"] .prop { animation: zzzFloat 1.5s ease-out infinite; }
+.stage-card.is-live .scene[data-anim="watch"] .prop { animation: tvGlow 1s ease-in-out infinite; }
+.stage-card.is-live .scene[data-anim="read"] .prop { animation: pageWiggle .9s ease-in-out infinite; }
+.stage-card.is-live .scene[data-anim="draw"] .prop { animation: drawWiggle .5s ease-in-out infinite; }
+
+.stage-dots { display: flex; justify-content: center; gap: 8px; padding-top: 6px; }
+.dot { width: 9px; height: 9px; border-radius: 50%; background: rgba(255, 255, 255, .25); transition: transform .2s ease, background .2s ease; }
+.dot.done { background: #57d99a; }
+.dot.active { background: var(--yellow); transform: scale(1.3); }
+
+.builder-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px;
+  border: 2px solid rgba(255, 255, 255, .9);
+  border-radius: 34px;
+  background: rgba(255, 255, 255, .86);
+  box-shadow: var(--shadow);
+}
+.helper-wall { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.helper-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 8px 4px;
+  border: 2px solid #efe4d3;
+  border-radius: 16px;
+  background: #f7f1e7;
+}
+.helper-pron { color: var(--muted); font-size: 12px; font-weight: 800; line-height: 1.1; text-align: center; }
+.helper-be { margin-top: 2px; padding: 2px 16px; border-radius: 999px; background: var(--yellow); font-size: 24px; font-weight: 900; line-height: 1.1; }
+body.guide-off .helper-wall { display: none; }
+
+.rail { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr); gap: 6px; align-items: stretch; }
+.slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 104px;
+  padding: 6px;
+  border: 3px dashed;
+  border-radius: 20px;
+  background: #fffaf1;
+  transition: background .15s ease, border-color .15s ease, box-shadow .15s ease;
+  cursor: pointer;
+}
+.slot-who { border-color: #b8a5ff; background: #f5f0ff; }
+.slot-be { border-color: #eac15e; background: #fff7dc; }
+.slot-verb { border-color: #7fd0ad; background: #edfbf4; }
+.slot-label { color: var(--muted); font-size: 11px; font-weight: 900; letter-spacing: .12em; }
+.slot-value { color: var(--ink); font-size: clamp(1.3rem, 2.1vw, 1.85rem); font-weight: 900; line-height: 1; }
+.slot.filled { border-style: solid; box-shadow: inset 0 -4px 0 rgba(0, 0, 0, .06); }
+.slot.correct { border-color: var(--green); background: var(--green-soft); }
+.slot.wrong { border-color: #f59e0b; background: #fff0c2; animation: slotShake .3s ease 2; }
+.rail-plus { display: flex; align-items: center; color: var(--muted); font-size: 26px; font-weight: 900; }
+
+.tile-bank {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 10px;
+  min-height: 128px;
+  padding: 12px;
+  border: 2px solid #f0e5d5;
+  border-radius: 20px;
+  background: #f8f2e8;
+}
+.tile {
+  padding: 10px 16px;
+  border: 2px solid;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 4px 0 rgba(0, 0, 0, .08);
+  font-size: clamp(1.05rem, 1.7vw, 1.35rem);
+  font-weight: 900;
+  line-height: 1.15;
+  transition: transform .12s ease, opacity .2s ease, filter .2s ease;
+}
+.tile:hover:not(:disabled) { transform: translateY(-3px); }
+.tile:active:not(:disabled) { transform: translateY(1px); box-shadow: 0 2px 0 rgba(0, 0, 0, .08); }
+.tile-who { border-color: #b8a5ff; background: #f1ebff; color: #3d2a91; }
+.tile-be { border-color: #eac15e; background: #fff3c8; color: #6e4d00; }
+.tile-verb { border-color: #7fd0ad; background: #e3fbef; color: #0c6846; }
+.tile.used { opacity: .18; filter: grayscale(1); transform: scale(.94); box-shadow: none; }
+body.guide-off .tile { border-color: var(--line); background: #fff; color: var(--ink); }
+
+.build-actions { display: flex; align-items: center; justify-content: flex-end; gap: 14px; min-height: 48px; margin-top: auto; }
+.solved-hint {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--green);
+  color: #fff;
+  font-size: 24px;
+  font-weight: 900;
+  box-shadow: 0 6px 16px rgba(17, 163, 106, .35);
+}
+.solved-hint.show { display: inline-flex; animation: popIn .25s ease both; }
+.next-btn {
+  padding: 12px 22px;
+  border: none;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 16px;
+  font-weight: 900;
+  letter-spacing: .04em;
+  box-shadow: 0 6px 0 rgba(0, 0, 0, .18);
+  transition: transform .12s ease, box-shadow .12s ease, opacity .2s ease;
+}
+.next-btn:hover:not(:disabled) { transform: translateY(-2px); }
+.next-btn:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 2px 0 rgba(0, 0, 0, .18); }
+.next-btn:disabled { opacity: .28; box-shadow: none; }
+
+/* ---------- CONTRAST ---------- */
+.mode-switch {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  width: fit-content;
+  margin: 0 auto 18px;
+  padding: 6px;
+  border: 2px solid var(--line);
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 6px 20px rgba(61, 43, 22, .07);
+}
+.mode-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 18px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  font-size: 15px;
+  font-weight: 900;
+  letter-spacing: .03em;
+}
+.mode-btn.active { background: var(--ink); color: #fff; }
+.compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+.world-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 470px;
+  padding: 20px;
+  overflow: hidden;
+  border: 4px solid;
+  border-radius: 32px;
+}
+.loop-card { border-color: var(--loop); background: linear-gradient(160deg, #e9fcf7, #c9f3ec); color: var(--loop-dark); }
+.live-card { border-color: var(--live); background: linear-gradient(160deg, #fff1ee, #ffd4cd); color: var(--live-dark); }
+.world-head { display: flex; align-items: center; gap: 10px; font-weight: 900; }
+.world-icon { display: inline-block; font-size: 42px; line-height: 1; }
+.world-name { font-size: 32px; letter-spacing: .03em; }
+.world-mini { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; font-size: 22px; opacity: .85; }
+.loop-card .world-icon, .loop-choice .wc-icon { animation: spinSlow 7s linear infinite; }
+.compare-scene { display: flex; flex: 1; align-items: center; justify-content: center; gap: 8px; min-height: 155px; }
+.compare-scene .scene-actor { font-size: clamp(4.2rem, 6vw, 6.2rem); line-height: 1; }
+.compare-scene .scene-prop { font-size: clamp(3rem, 4.5vw, 4.6rem); line-height: 1; }
+.live-card .scene-actor { animation: actorBob 1s ease-in-out infinite; }
+.live-card .scene-prop { animation: propWiggle .7s ease-in-out infinite; }
+.compare-sentence {
+  padding: 12px 14px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, .65);
+  font-size: clamp(1.35rem, 2.1vw, 1.9rem);
+  font-weight: 900;
+  line-height: 1.25;
+}
+mark.clue {
+  padding: 0 .12em;
+  border-radius: 8px;
+  background: #ffe27a;
+  color: var(--ink);
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  animation: cluePop .65s ease 2;
+}
+.compare-nav { display: flex; align-items: center; justify-content: center; gap: 16px; margin-top: 16px; }
+.round-btn {
+  width: 48px;
+  height: 48px;
+  border: 2px solid var(--line);
+  border-radius: 50%;
+  background: #fff;
+  font-size: 22px;
+  font-weight: 900;
+  box-shadow: 0 4px 0 #e7dac7;
+}
+.round-btn:active { transform: translateY(2px); box-shadow: none; }
+.compare-dots { display: flex; gap: 7px; }
+.cdot { width: 10px; height: 10px; border-radius: 50%; background: #d9cbb7; }
+.cdot.active { background: var(--ink); transform: scale(1.25); }
+
+.clue-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  max-width: 1050px;
+  min-height: 190px;
+  margin: 0 auto 20px;
+  padding: 24px 30px;
+  border: 2px solid var(--line);
+  border-radius: 32px;
+  background: #fff;
+  box-shadow: var(--shadow);
+}
+.clue-icon { flex-shrink: 0; font-size: clamp(4rem, 7vw, 6rem); line-height: 1; }
+.clue-sentence { font-size: clamp(1.6rem, 2.7vw, 2.45rem); font-weight: 900; line-height: 1.25; }
+.clue-badge {
+  position: absolute;
+  top: -18px;
+  right: 24px;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 54px;
+  height: 54px;
+  border: 3px solid var(--yellow);
+  border-radius: 50%;
+  background: #fff;
+  font-size: 28px;
+  box-shadow: 0 8px 18px rgba(61, 43, 22, .15);
+}
+.clue-badge.show { display: flex; animation: popIn .25s ease both; }
+.world-choices { display: flex; justify-content: center; gap: 20px; max-width: 900px; margin: 0 auto 18px; }
+.world-choice {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 150px;
+  padding: 14px;
+  border: 4px solid;
+  border-radius: 28px;
+  box-shadow: 0 8px 0 rgba(0, 0, 0, .12);
+  transition: transform .12s ease, box-shadow .12s ease, opacity .2s ease, border-color .15s ease;
+}
+.loop-choice { border-color: var(--loop); background: linear-gradient(160deg, #e9fcf7, #c9f3ec); color: var(--loop-dark); }
+.live-choice { border-color: var(--live); background: linear-gradient(160deg, #fff1ee, #ffd4cd); color: var(--live-dark); }
+.world-choice:hover { transform: translateY(-4px); }
+.world-choice:active { transform: translateY(2px); box-shadow: 0 3px 0 rgba(0, 0, 0, .12); }
+.wc-icon { display: inline-block; font-size: 48px; line-height: 1; }
+.wc-name { font-size: 30px; font-weight: 900; letter-spacing: .05em; }
+.wc-mini { font-size: 20px; opacity: .85; }
+.world-choice.correct { border-color: var(--green); box-shadow: 0 0 0 5px rgba(17, 163, 106, .22), 0 8px 0 rgba(0, 0, 0, .12); }
+.world-choice.wrong { border-color: #f59e0b; animation: slotShake .35s ease 2; }
+.world-choices.solved .world-choice:not(.correct) { opacity: .32; }
+.play-actions { display: flex; justify-content: center; }
+
+/* ---------- SPELLING ---------- */
+.spell-wrap {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 26px;
+  border: 2px solid rgba(255, 255, 255, .9);
+  border-radius: 36px;
+  background: rgba(255, 255, 255, .86);
+  box-shadow: var(--shadow);
+}
+.spell-machine { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 18px; min-height: 210px; }
+.base-card {
+  min-width: 230px;
+  padding: 16px 22px 18px;
+  border: 4px solid #b7a3ff;
+  border-radius: 28px;
+  background: linear-gradient(160deg, #f2ecff, #e2d8ff);
+  text-align: center;
+}
+.verb-icon { margin-bottom: 2px; font-size: 58px; line-height: 1; }
+.base-word { font-size: clamp(2.4rem, 5vw, 4rem); font-weight: 900; line-height: 1; }
+.base-card .hint-letter { display: inline-block; padding: 0 3px; border-radius: 8px; transition: background .2s ease; }
+.base-card.show-hint .hint-letter { background: var(--yellow); animation: hintPulse .55s ease-in-out 3; }
+.machine-arrow { display: flex; flex-direction: column; align-items: center; gap: 6px; color: var(--muted); font-size: 36px; font-weight: 900; line-height: 1; }
+.rule-badge { display: none; padding: 4px 12px; border-radius: 999px; background: var(--ink); color: #fff; font-size: 16px; font-weight: 900; }
+.rule-badge.show { display: inline-flex; align-items: center; animation: popIn .2s ease both; }
+.output-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 260px;
+  min-height: 150px;
+  padding: 14px 18px;
+  border: 4px dashed var(--line-strong);
+  border-radius: 28px;
+  background: #fffdf9;
+}
+.output-card.success { border-style: solid; border-color: var(--green); background: var(--green-soft); }
+.output-card.success::after {
+  content: "✓";
+  position: absolute;
+  top: -18px;
+  right: -18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  background: var(--green);
+  color: #fff;
+  font-size: 26px;
+  font-weight: 900;
+  box-shadow: 0 8px 18px rgba(17, 163, 106, .3);
+  animation: popIn .25s ease both;
+}
+.output-card.shake { animation: slotShake .35s ease 2; }
+.output-inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; }
+.output-q { color: var(--line-strong); font-size: 64px; font-weight: 900; line-height: 1; }
+.rule-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-top: 4px; }
+.rule-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 148px;
+  padding: 12px 10px;
+  border: 4px solid;
+  border-radius: 26px;
+  box-shadow: 0 7px 0 rgba(0, 0, 0, .1);
+  transition: transform .12s ease, box-shadow .12s ease;
+}
+.rule-btn:hover { transform: translateY(-3px); }
+.rule-btn:active { transform: translateY(2px); box-shadow: 0 3px 0 rgba(0, 0, 0, .1); }
+.rule-symbol { font-size: clamp(1.6rem, 2.5vw, 2.2rem); font-weight: 900; line-height: 1; }
+.rule-ex { font-size: clamp(.9rem, 1.2vw, 1.05rem); font-weight: 800; line-height: 1.1; opacity: .8; }
+.rule-add { border-color: #7fd0ad; background: #e3fbef; color: #0c6846; }
+.rule-drop { border-color: #f59ab8; background: #ffe7f0; color: #8a2348; }
+.rule-double { border-color: #eac15e; background: #fff1c8; color: #6e4d00; }
+.rule-ie { border-color: #b8a5ff; background: #eee9ff; color: #3d2a91; }
+.rule-btn.correct { border-color: var(--green); box-shadow: 0 0 0 4px rgba(17, 163, 106, .18); }
+.rule-btn.wrong { border-color: #f59e0b; animation: slotShake .35s ease 2; }
+.letter-area { margin-top: 4px; }
+.letter-bank { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; min-height: 76px; padding: 8px 0 4px; }
+.letter-tile {
+  width: 58px;
+  height: 66px;
+  border: 2px solid var(--line);
+  border-radius: 18px;
+  background: #fff;
+  font-size: 32px;
+  font-weight: 900;
+  box-shadow: 0 5px 0 #e7dac7;
+  transition: transform .1s ease, opacity .2s ease;
+}
+.letter-tile:hover:not(:disabled) { transform: translateY(-3px); }
+.letter-tile:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 2px 0 #e7dac7; }
+.letter-tile.used { opacity: .15; transform: translateY(4px); box-shadow: none; pointer-events: none; }
+.letter-slot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 58px;
+  padding: 0;
+  border: 2px dashed var(--line-strong);
+  border-radius: 14px;
+  background: #fff;
+  font-size: 30px;
+  font-weight: 900;
+  transition: transform .1s ease, background .15s ease, border-color .15s ease;
+}
+.letter-slot.filled { border-style: solid; border-color: #b8a5ff; background: #f2edff; box-shadow: 0 3px 0 #dcd0bb; }
+.letter-slot.correct { border-color: var(--green); background: var(--green-soft); color: #0c6846; }
+.letter-slot.wrong { border-color: #f59e0b; background: #fff0c2; }
+.spell-actions { display: flex; align-items: center; justify-content: space-between; margin-top: 12px; }
+.small-btn {
+  padding: 10px 18px;
+  border: 2px solid var(--line);
+  border-radius: 999px;
+  background: #fff;
+  font-size: 14px;
+  font-weight: 900;
+  box-shadow: 0 4px 0 #e7dac7;
+}
+.small-btn:active { transform: translateY(2px); box-shadow: none; }
+
+/* ---------- FINAL MIX ---------- */
+.mix-intro {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 10px;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 900;
+  letter-spacing: .08em;
+}
+.mix-board { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; max-width: 1100px; margin: 0 auto 20px; }
+.mix-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 112px;
+  padding: 8px;
+  border: 3px solid #e6d8c4;
+  border-radius: 24px;
+  background: #fff;
+  box-shadow: 0 6px 0 #e7dac7;
+  transition: transform .12s ease, box-shadow .12s ease;
+}
+.mix-card:hover:not(:disabled) { transform: translateY(-4px); }
+.mix-card:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 2px 0 #e7dac7; }
+.mix-card.selected { border-color: var(--purple); box-shadow: 0 0 0 4px rgba(124, 92, 255, .18), 0 6px 0 #e7dac7; }
+.mix-card.done { border-color: var(--green); background: var(--green-soft); box-shadow: 0 6px 0 #b8e6d1; opacity: 1; }
+.mix-card.done .mix-icon { opacity: .75; filter: grayscale(.15); }
+.mix-num { position: absolute; top: 8px; left: 10px; color: var(--muted); font-size: 13px; font-weight: 900; }
+.mix-icon { font-size: 38px; line-height: 1; }
+.mix-label { color: var(--muted); font-size: 11px; font-weight: 900; letter-spacing: .12em; }
+.mix-check {
+  position: absolute;
+  top: -10px;
+  right: -8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border: 3px solid var(--paper);
+  border-radius: 50%;
+  background: var(--green);
+  color: #fff;
+  font-size: 18px;
+  font-weight: 900;
+}
+.mix-task {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  max-width: 1020px;
+  min-height: 330px;
+  margin: 0 auto;
+  padding: 28px 24px 24px;
+  border: 2px solid rgba(255, 255, 255, .95);
+  border-radius: 34px;
+  background: rgba(255, 255, 255, .9);
+  box-shadow: var(--shadow);
+}
+.mix-task.solved { border-color: var(--green); }
+.mix-task.solved::after {
+  content: "✓";
+  position: absolute;
+  top: -18px;
+  right: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: var(--green);
+  color: #fff;
+  font-size: 28px;
+  font-weight: 900;
+  box-shadow: 0 8px 18px rgba(17, 163, 106, .28);
+  animation: popIn .25s ease both;
+}
+.mix-task-head {
+  position: absolute;
+  top: 14px;
+  right: 20px;
+  left: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: .12em;
+}
+.task-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border: 1px solid #ecdfcd;
+  border-radius: 999px;
+  background: #f7f1e7;
+  color: var(--ink);
+}
+.mix-scene { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 6px; }
+.mix-actor { font-size: clamp(4rem, 7vw, 5.8rem); line-height: 1; }
+.mix-prop { font-size: clamp(3rem, 5vw, 4.3rem); line-height: 1; }
+.mix-sentence { font-size: clamp(1.7rem, 3.2vw, 2.5rem); font-weight: 900; line-height: 1.2; text-align: center; }
+.blank { display: inline-flex; justify-content: center; min-width: 92px; padding: 0 10px; border-bottom: 5px dashed #d9a514; color: #b87b00; }
+.mix-options { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; width: 100%; }
+.mix-opt {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 22px;
+  border: 3px solid #e6d8c4;
+  border-radius: 20px;
+  background: #fff;
+  font-size: clamp(1.25rem, 2.2vw, 1.7rem);
+  font-weight: 900;
+  box-shadow: 0 5px 0 #e7dac7;
+  transition: transform .12s ease, box-shadow .12s ease;
+}
+.mix-opt:hover:not(.correct) { transform: translateY(-3px); }
+.mix-opt:active { transform: translateY(2px); box-shadow: 0 2px 0 #e7dac7; }
+.mix-opt.correct { border-color: var(--green); background: var(--green-soft); box-shadow: 0 5px 0 #b8e6d1; }
+.mix-opt.wrong { border-color: #f59e0b; animation: slotShake .35s ease 2; }
+.chunk { padding: 3px 10px; border-radius: 10px; }
+.chunk-be { background: var(--yellow-soft); color: #6e4d00; }
+.chunk-verb { background: #e3fbef; color: #0c6846; }
+.mix-task.solved .mix-opt:not(.correct), .mix-task.solved .world-choice:not(.correct) { opacity: .3; pointer-events: none; }
+.mix-task .world-choices { width: 100%; max-width: none; margin: 0; gap: 14px; }
+.mix-task .world-choice { min-height: 112px; padding: 10px; }
+.mix-task .wc-icon { font-size: 38px; }
+.mix-task .wc-name { font-size: 24px; }
+.mix-task .wc-mini { font-size: 16px; }
+.mix-spell-top { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 8px; }
+.mix-spell-icon { font-size: 58px; line-height: 1; }
+.mix-base-word { font-size: clamp(2rem, 4vw, 3.2rem); font-weight: 900; }
+.plus-ing { display: inline-block; margin-left: 6px; padding: 2px 12px; border-radius: 999px; background: var(--purple-soft); color: #3d2a91; font-size: .55em; vertical-align: middle; }
+.mix-wrap {
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 28px;
+  border: 3px solid #eac15e;
+  border-radius: 34px;
+  background: linear-gradient(160deg, #fff7dc, #ffe7b0);
+  text-align: center;
+  box-shadow: var(--shadow);
+}
+.wrap-title { margin-bottom: 18px; font-size: clamp(1.6rem, 3vw, 2.3rem); font-weight: 900; letter-spacing: .02em; }
+.badge-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 16px; margin-bottom: 22px; }
+.badge {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 160px;
+  padding: 16px 18px;
+  border: 2px solid rgba(255, 255, 255, .95);
+  border-radius: 24px;
+  background: rgba(255, 255, 255, .75);
+  box-shadow: 0 6px 16px rgba(61, 43, 22, .08);
+}
+.badge-icon { font-size: 42px; line-height: 1; }
+.badge-name { font-size: 15px; font-weight: 900; }
+
+/* ---------- TEACHER DOCK ---------- */
+.teacher-dock {
+  position: fixed;
+  top: 88px;
+  right: 14px;
+  bottom: 14px;
+  z-index: 140;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: min(360px, calc(100vw - 28px));
+  padding: 18px;
+  overflow-y: auto;
+  border: 2px solid var(--line);
+  border-radius: 28px;
+  background: #fffdf8;
+  box-shadow: 0 24px 60px rgba(32, 25, 14, .3);
+  visibility: hidden;
+  transform: translateX(calc(100% + 28px));
+  transition: transform .22s ease, visibility 0s linear .22s;
+}
+.teacher-dock.open { visibility: visible; transform: translateX(0); transition: transform .22s ease, visibility 0s linear 0s; }
+.dock-head { display: flex; align-items: center; justify-content: space-between; font-weight: 900; letter-spacing: .04em; }
+.dock-close { width: 34px; height: 34px; border: 2px solid var(--line); border-radius: 50%; background: #fff; font-weight: 900; }
+.dock-label { margin-bottom: 4px; color: var(--muted); font-size: 11px; font-weight: 900; letter-spacing: .16em; }
+.dock-cue { font-size: 15px; font-weight: 800; line-height: 1.35; }
+.dock-answer { padding: 10px 12px; border: 1px solid #ecdfcd; border-radius: 16px; background: #f7f1e7; font-size: 16px; font-weight: 900; line-height: 1.35; white-space: pre-line; }
+.dock-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.dock-btn {
+  padding: 9px 10px;
+  border: 2px solid var(--line);
+  border-radius: 14px;
+  background: #fff;
+  font-size: 13px;
+  font-weight: 900;
+  box-shadow: 0 3px 0 #e7dac7;
+}
+.dock-btn.primary { border-color: var(--ink); background: var(--ink); color: #fff; box-shadow: none; }
+.dock-btn:disabled { opacity: .3; box-shadow: none; }
+.dock-btn.active { border-color: var(--yellow); background: var(--yellow); box-shadow: none; }
+.dock-keys { padding-top: 10px; border-top: 1px dashed var(--line); color: var(--muted); font-size: 11px; line-height: 1.4; }
+
+.confetti-layer { position: fixed; inset: 0; z-index: 130; overflow: hidden; pointer-events: none; }
+.confetti-piece { position: absolute; top: -24px; display: block; width: 12px; height: 18px; border-radius: 4px; animation: confettiFall 1.6s linear forwards; }
+
+@keyframes panelIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes blink { 50% { opacity: .25; } }
+@keyframes actorBob { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-12px) rotate(2deg); } }
+@keyframes propWiggle { 0%, 100% { transform: rotate(-6deg) translateY(0); } 50% { transform: rotate(8deg) translateY(-4px); } }
+@keyframes propBounce { 0%, 100% { transform: translateY(0) scale(1); } 45% { transform: translateY(-38px) scale(1.05); } 60% { transform: translateY(-10px) scale(.98); } }
+@keyframes rainFall { 0% { transform: translateY(-8px); } 100% { transform: translateY(12px); } }
+@keyframes cloudDrift { 0%, 100% { transform: translateX(-8px); } 50% { transform: translateX(8px); } }
+@keyframes sleepSway { 0%, 100% { transform: rotate(-1.5deg); } 50% { transform: rotate(1.5deg); } }
+@keyframes zzzFloat { 0% { transform: translate(0, 0) scale(.9); opacity: .7; } 50% { transform: translate(12px, -16px) scale(1.05); opacity: 1; } 100% { transform: translate(20px, -30px) scale(.9); opacity: 0; } }
+@keyframes tvGlow { 0%, 100% { filter: drop-shadow(0 0 0 rgba(255, 215, 120, 0)); } 50% { filter: drop-shadow(0 0 18px rgba(255, 215, 120, .9)); } }
+@keyframes pageWiggle { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(5deg); } }
+@keyframes drawWiggle { 0%, 100% { transform: rotate(-10deg) translate(0, 0); } 50% { transform: rotate(8deg) translate(8px, -4px); } }
+@keyframes spinSlow { to { transform: rotate(360deg); } }
+@keyframes slotShake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+@keyframes popIn { 0% { transform: scale(.6); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+@keyframes hintPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.18); box-shadow: 0 0 0 5px rgba(255, 209, 102, .35); } }
+@keyframes cluePop { 0% { box-shadow: 0 0 0 0 rgba(255, 209, 102, 0); } 50% { box-shadow: 0 0 0 7px rgba(255, 209, 102, .4); } 100% { box-shadow: 0 0 0 0 rgba(255, 209, 102, 0); } }
+@keyframes confettiFall { 0% { transform: translate3d(0, -20px, 0) rotate(0deg); opacity: 1; } 100% { transform: translate3d(var(--drift, 0px), 105vh, 0) rotate(720deg); opacity: .85; } }
+
+@media (max-width: 1050px) {
+  .build-grid { grid-template-columns: 1fr; }
+  .stage-card { min-height: 430px; }
+  .compare-grid { grid-template-columns: 1fr; }
+  .world-card { min-height: 380px; }
+  .rule-grid { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 760px) {
+  .topbar { flex-wrap: wrap; gap: 10px; padding: 10px 14px; }
+  .brand-main { font-size: 21px; }
+  .teacher-toggle span { display: none; }
+  .tabs { order: 3; flex-basis: 100%; flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; padding-bottom: 2px; }
+  main { padding: 14px; }
+  .helper-wall { grid-template-columns: 1fr; }
+  .rail { grid-template-columns: 1fr; }
+  .rail-plus { display: none; }
+  .slot { min-height: 72px; }
+  .tile-bank { min-height: 100px; }
+  .clue-card { flex-direction: column; gap: 8px; padding: 20px; text-align: center; }
+  .world-choices { flex-direction: column; }
+  .mix-board { grid-template-columns: repeat(3, 1fr); }
+  .spell-machine { flex-direction: column; }
+  .machine-arrow { transform: rotate(90deg); }
+  .mix-task { min-height: 300px; padding: 34px 16px 20px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
+  .teacher-dock { transition: none; }
+}
+</style>
+</head>
+<body class="guide-on">
+
+<header class="topbar">
+  <div class="brand" aria-label="Live Loop Studio">
+    <span class="brand-main"><span>LIVE</span><span class="brand-slash">/</span><span>LOOP</span></span>
+    <span class="brand-sub">STUDIO</span>
+  </div>
+  <nav class="tabs" role="tablist" aria-label="Sections">
+    <button class="tab-btn active" role="tab" aria-selected="true" data-tab="build" type="button"><span class="tab-num">1</span><span>🎬 BUILD</span></button>
+    <button class="tab-btn" role="tab" aria-selected="false" data-tab="contrast" type="button"><span class="tab-num">2</span><span>🔁 LIVE or LOOP</span></button>
+    <button class="tab-btn" role="tab" aria-selected="false" data-tab="spelling" type="button"><span class="tab-num">3</span><span>✂️ -ING LAB</span></button>
+    <button class="tab-btn" role="tab" aria-selected="false" data-tab="mix" type="button"><span class="tab-num">4</span><span>⭐ FINAL MIX</span></button>
+  </nav>
+  <button class="teacher-toggle" id="teacherToggle" type="button" aria-pressed="false" title="Teacher panel (T)">👁 <span>TEACHER</span></button>
+</header>
+
+<main>
+  <section class="tab-panel active" id="tab-build" data-panel="build">
+    <div class="build-grid">
+      <div class="stage-card" id="buildStage">
+        <div class="stage-top">
+          <div class="who-badge"><span class="who-icon">👤</span><span id="buildWho">She</span></div>
+          <div class="stage-badges">
+            <div class="pause-badge" id="buildPause" aria-hidden="true">⏸</div>
+            <div class="live-badge" id="buildLive" aria-hidden="true"><span class="rec-dot"></span>LIVE</div>
+          </div>
+        </div>
+        <div class="scene" id="buildScene" data-anim="paint">
+          <div class="spotlight"></div>
+          <div class="actor" id="buildActor">👩</div>
+          <div class="prop" id="buildProp">🎨</div>
+          <div class="floor"></div>
+        </div>
+        <div class="stage-dots" id="buildDots"></div>
+      </div>
+
+      <div class="builder-card">
+        <div class="helper-wall" id="helperWall">
+          <div class="helper-card"><span class="helper-pron">I</span><span class="helper-be">am</span></div>
+          <div class="helper-card"><span class="helper-pron">he • she • it</span><span class="helper-be">is</span></div>
+          <div class="helper-card"><span class="helper-pron">you • we • they</span><span class="helper-be">are</span></div>
+        </div>
+
+        <div class="rail" id="buildRail">
+          <div class="slot slot-who" data-slot="0"><span class="slot-label">WHO</span><span class="slot-value">?</span></div>
+          <div class="rail-plus">+</div>
+          <div class="slot slot-be" data-slot="1"><span class="slot-label">BE</span><span class="slot-value">?</span></div>
+          <div class="rail-plus">+</div>
+          <div class="slot slot-verb" data-slot="2"><span class="slot-label">-ING</span><span class="slot-value">?</span></div>
+        </div>
+
+        <div class="tile-bank" id="buildTiles"></div>
+
+        <div class="build-actions">
+          <div class="solved-hint" id="buildSolvedHint">✓</div>
+          <button class="next-btn" id="buildNext" type="button" disabled>NEXT <span>→</span></button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="tab-panel" id="tab-contrast" data-panel="contrast">
+    <div class="mode-switch" role="group" aria-label="Activity">
+      <button class="mode-btn contrast-mode-btn active" data-contrast-mode="compare" type="button"><span>👀</span> TWO WORLDS</button>
+      <button class="mode-btn contrast-mode-btn" data-contrast-mode="play" type="button"><span>🔍</span> CLUE HUNT</button>
+    </div>
+
+    <div class="contrast-mode" id="contrastCompare">
+      <div class="compare-grid">
+        <article class="world-card loop-card" id="compareLoopCard"></article>
+        <article class="world-card live-card" id="compareLiveCard"></article>
+      </div>
+      <div class="compare-nav">
+        <button class="round-btn" id="comparePrev" type="button" aria-label="Previous pair">←</button>
+        <span class="compare-dots" id="compareDots"></span>
+        <button class="round-btn" id="compareNext" type="button" aria-label="Next pair">→</button>
+      </div>
+    </div>
+
+    <div class="contrast-mode" id="contrastPlay" hidden>
+      <div class="clue-card" id="clueCard">
+        <div class="clue-icon" id="clueIcon">🎾</div>
+        <p class="clue-sentence" id="clueSentence"></p>
+        <div class="clue-badge" id="clueBadge"></div>
+      </div>
+      <div class="world-choices" id="huntChoices">
+        <button class="world-choice loop-choice" data-world="loop" type="button">
+          <span class="wc-icon">🔁</span><span class="wc-name">LOOP</span><span class="wc-mini">📅 🌍</span>
+        </button>
+        <button class="world-choice live-choice" data-world="live" type="button">
+          <span class="wc-icon">🎥</span><span class="wc-name">LIVE</span><span class="wc-mini">👀 👂</span>
+        </button>
+      </div>
+      <div class="play-actions">
+        <button class="next-btn" id="contrastNext" type="button" disabled>NEXT <span>→</span></button>
+      </div>
+    </div>
+  </section>
+
+  <section class="tab-panel" id="tab-spelling" data-panel="spelling">
+    <div class="spell-wrap">
+      <div class="spell-machine">
+        <div class="base-card" id="baseCard">
+          <div class="verb-icon" id="spellIcon">⚽</div>
+          <div class="base-word" id="spellBase">play</div>
+        </div>
+        <div class="machine-arrow">
+          <span class="arrow-glyph">➜</span>
+          <span class="rule-badge" id="spellRuleBadge"></span>
+        </div>
+        <div class="output-card" id="spellOutput">
+          <div class="output-inner" id="spellOutputInner"><span class="output-q">?</span></div>
+        </div>
+      </div>
+
+      <div class="rule-area" id="spellRuleArea">
+        <div class="rule-grid" id="ruleGrid">
+          <button class="rule-btn rule-add" data-rule="add" type="button"><span class="rule-symbol">＋ing</span><span class="rule-ex">play → playing</span></button>
+          <button class="rule-btn rule-drop" data-rule="drop" type="button"><span class="rule-symbol">e ✂️</span><span class="rule-ex">make → making</span></button>
+          <button class="rule-btn rule-double" data-rule="double" type="button"><span class="rule-symbol">×2</span><span class="rule-ex">run → running</span></button>
+          <button class="rule-btn rule-ie" data-rule="ie" type="button"><span class="rule-symbol">ie → y</span><span class="rule-ex">lie → lying</span></button>
+        </div>
+      </div>
+
+      <div class="letter-area" id="spellLetterArea" hidden>
+        <div class="letter-bank" id="spellBank"></div>
+        <div class="spell-actions">
+          <button class="small-btn" id="spellClear" type="button">⌫ CLEAR</button>
+          <button class="next-btn" id="spellNext" type="button" disabled>NEXT <span>→</span></button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="tab-panel" id="tab-mix" data-panel="mix">
+    <div class="mix-intro" id="mixIntro"><span>👇</span> PICK A CARD</div>
+    <div class="mix-board" id="mixBoard"></div>
+    <div class="mix-task" id="mixTask" hidden></div>
+    <div class="mix-wrap" id="mixWrap" hidden>
+      <div class="wrap-title">STUDIO COMPLETE <span>🎉</span></div>
+      <div class="badge-row">
+        <div class="badge"><span class="badge-icon">🎬</span><span class="badge-name">Scene Director</span></div>
+        <div class="badge"><span class="badge-icon">🕵️</span><span class="badge-name">Time Detective</span></div>
+        <div class="badge"><span class="badge-icon">🔤</span><span class="badge-name">Spelling Engineer</span></div>
+      </div>
+      <button class="next-btn" id="mixReplay" type="button">PLAY AGAIN <span>↺</span></button>
+    </div>
+  </section>
+</main>
+
+<aside class="teacher-dock" id="teacherDock" aria-hidden="true">
+  <div class="dock-head"><span>👁 TEACHER</span><button class="dock-close" id="dockClose" type="button" aria-label="Close teacher panel">✕</button></div>
+  <div class="dock-block"><div class="dock-label">CUE</div><div class="dock-cue" id="teacherCue"></div></div>
+  <div class="dock-block"><div class="dock-label">ANSWER</div><div class="dock-answer" id="teacherAnswer"></div></div>
+  <div class="dock-actions">
+    <button class="dock-btn primary" id="btnReveal" type="button">👁 REVEAL</button>
+    <button class="dock-btn" id="btnNext" type="button">➡ NEXT</button>
+    <button class="dock-btn" id="btnReset" type="button">↺ RESET</button>
+    <button class="dock-btn" id="btnGuide" type="button">👓 GUIDE: ON</button>
+  </div>
+  <div class="dock-keys">1–4 tabs · Space reveal · N next · R reset · T panel</div>
+</aside>
+
+<div class="confetti-layer" id="confetti" aria-hidden="true"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  const $ = (id) => document.getElementById(id);
+  const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
+
+  const escapeHtml = (value = '') => String(value).replace(/[&<>"']/g, (ch) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[ch]));
+
+  const shuffle = (items) => {
+    const copy = [...items];
+    for (let i = copy.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    return copy;
+  };
+
+  function clueMarkup(text, clues) {
+    let html = escapeHtml(text);
+    (clues || []).forEach((clue) => {
+      const safe = escapeHtml(clue);
+      if (!safe) return;
+      html = html.split(safe).join('<mark class="clue">' + safe + '</mark>');
+    });
+    return html;
+  }
+
+  function celebrate() {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const layer = $('confetti');
+    if (!layer) return;
+    const colors = ['#FFD166', '#F0544A', '#1FB6A6', '#7C5CFF', '#2FBF71', '#FF8FB1'];
+    for (let i = 0; i < 36; i += 1) {
+      const piece = document.createElement('i');
+      piece.className = 'confetti-piece';
+      piece.style.left = (Math.random() * 100) + 'vw';
+      piece.style.background = colors[Math.floor(Math.random() * colors.length)];
+      piece.style.animationDelay = (Math.random() * 0.25) + 's';
+      piece.style.animationDuration = (1.2 + Math.random() * 0.9) + 's';
+      piece.style.setProperty('--drift', (Math.random() * 180 - 90) + 'px');
+      layer.appendChild(piece);
+      setTimeout(() => piece.remove(), 2900);
+    }
+  }
+
+  /* ============================ DATA ============================ */
+
+  const BUILD_SCENES = [
+    { who: 'She', helper: 'is', verb: 'painting', base: 'paint', decoyWho: 'They', decoyHelper: 'are', decoyVerb: 'drawing', actor: '👩', prop: '🎨', anim: 'paint' },
+    { who: 'He', helper: 'is', verb: 'cooking', base: 'cook', decoyWho: 'We', decoyHelper: 'are', decoyVerb: 'eating', actor: '👨', prop: '🍳', anim: 'cook' },
+    { who: 'They', helper: 'are', verb: 'playing', base: 'play', decoyWho: 'She', decoyHelper: 'is', decoyVerb: 'running', actor: '👧👦', prop: '⚽', anim: 'play' },
+    { who: 'It', helper: 'is', verb: 'raining', base: 'rain', decoyWho: 'You', decoyHelper: 'are', decoyVerb: 'snowing', actor: '☁️', prop: '🌧️', anim: 'rain' },
+    { who: 'We', helper: 'are', verb: 'watching', base: 'watch', decoyWho: 'He', decoyHelper: 'is', decoyVerb: 'reading', actor: '👨‍👩‍👧', prop: '📺', anim: 'watch' },
+    { who: 'I', helper: 'am', verb: 'reading', base: 'read', decoyWho: 'She', decoyHelper: 'is', decoyVerb: 'writing', actor: '🙋', prop: '📖', anim: 'read' },
+    { who: 'You', helper: 'are', verb: 'drawing', base: 'draw', decoyWho: 'I', decoyHelper: 'am', decoyVerb: 'painting', actor: '🫵', prop: '✏️', anim: 'draw' },
+    { who: 'She', helper: 'is', verb: 'sleeping', base: 'sleep', decoyWho: 'They', decoyHelper: 'are', decoyVerb: 'sitting', actor: '👩', prop: '💤', anim: 'sleep' }
+  ];
+
+  const COMPARE_PAIRS = [
+    { actor: '👩', prop: '🍵', loop: 'Maya drinks tea every morning.', loopClues: ['every morning'], live: 'Look! Maya is drinking tea now.', liveClues: ['Look!', 'now'] },
+    { actor: '👧👦', prop: '⚽', loop: 'They play football every Saturday.', loopClues: ['every Saturday'], live: 'Look! They are playing football now.', liveClues: ['Look!', 'now'] },
+    { actor: '👦', prop: '📚', loop: 'Ben reads before bed every night.', loopClues: ['every night'], live: 'Shh! Ben is reading now.', liveClues: ['Shh!', 'now'] },
+    { actor: '👨', prop: '🍳', loop: 'Dad cooks dinner every evening.', loopClues: ['every evening'], live: 'Look! Dad is cooking dinner now.', liveClues: ['Look!', 'now'] }
+  ];
+
+  const HUNT_ITEMS = [
+    { sentence: 'She plays tennis every Sunday.', world: 'loop', clues: ['every Sunday'], icon: '🎾', badge: '🔁' },
+    { sentence: 'Look! He is cooking now.', world: 'live', clues: ['Look!', 'now'], icon: '🍳', badge: '🎥' },
+    { sentence: 'The sun rises in the east.', world: 'loop', clues: [], icon: '🌅', badge: '🌍' },
+    { sentence: 'Shh! The baby is sleeping.', world: 'live', clues: ['Shh!'], icon: '💤', badge: '🎥' },
+    { sentence: 'We usually walk to school.', world: 'loop', clues: ['usually'], icon: '🚶', badge: '🔁' },
+    { sentence: 'At the moment, they are playing football.', world: 'live', clues: ['At the moment'], icon: '⚽', badge: '🎥' },
+    { sentence: 'The shop opens at nine every day.', world: 'loop', clues: ['every day'], icon: '🏪', badge: '🔁' },
+    { sentence: 'Listen! She is singing.', world: 'live', clues: ['Listen!'], icon: '🎤', badge: '🎥' }
+  ];
+
+  const SPELL_VERBS = [
+    { base: 'play', target: 'playing', rule: 'add', icon: '⚽', hint: '' },
+    { base: 'make', target: 'making', rule: 'drop', icon: '🎂', hint: 'e' },
+    { base: 'run', target: 'running', rule: 'double', icon: '🏃', hint: 'un' },
+    { base: 'lie', target: 'lying', rule: 'ie', icon: '🛌', hint: 'ie' },
+    { base: 'write', target: 'writing', rule: 'drop', icon: '✏️', hint: 'e' },
+    { base: 'swim', target: 'swimming', rule: 'double', icon: '🏊', hint: 'im' },
+    { base: 'study', target: 'studying', rule: 'add', icon: '📚', hint: 'y' },
+    { base: 'dance', target: 'dancing', rule: 'drop', icon: '💃', hint: 'e' },
+    { base: 'sit', target: 'sitting', rule: 'double', icon: '🪑', hint: 'it' },
+    { base: 'tie', target: 'tying', rule: 'ie', icon: '👔', hint: 'ie' },
+    { base: 'fix', target: 'fixing', rule: 'add', icon: '🔧', hint: 'x' },
+    { base: 'shop', target: 'shopping', rule: 'double', icon: '🛒', hint: 'op' },
+    { base: 'see', target: 'seeing', rule: 'add', icon: '👀', hint: 'ee' },
+    { base: 'begin', target: 'beginning', rule: 'double', icon: '🏁', hint: 'in' }
+  ];
+
+  const RULE_NAME = { add: 'add -ing', drop: 'drop the silent e', double: 'double the consonant', ie: 'ie → y' };
+  const RULE_SYMBOL = { add: '＋ing', drop: 'e ✂️', double: '×2', ie: 'ie → y' };
+
+  const MIX_CARDS = [
+    {
+      type: 'build', icon: '🧩', label: 'BUILD', actor: '👩', prop: '🎨', sentenceStart: 'She',
+      options: ['is painting', 'are painting', 'is paint'], answer: 'is painting', answerText: 'She is painting.'
+    },
+    {
+      type: 'contrast', icon: '🔁🎥', label: 'WORLD', sentence: 'Usually, we walk to school.', clues: ['Usually'], world: 'loop',
+      answerText: 'LOOP — Usually'
+    },
+    {
+      type: 'spell', icon: '🔤', label: 'SPELL', base: 'run', target: 'running', icon2: '🏃',
+      options: ['running', 'runing', 'runnig'], answer: 'running', answerText: 'running — double n'
+    },
+    {
+      type: 'contrast', icon: '🔁🎥', label: 'WORLD', sentence: 'Listen! The baby is crying.', clues: ['Listen!'], world: 'live',
+      answerText: 'LIVE — Listen!'
+    },
+    {
+      type: 'build', icon: '🧩', label: 'BUILD', actor: '👧👦', prop: '⚽', sentenceStart: 'They',
+      options: ['is playing', 'are playing', 'are play'], answer: 'are playing', answerText: 'They are playing.'
+    }
+  ];
+
+  const CUES = {
+    build: 'Point to the picture, then to the three blocks. Ask: Who? Which helper? What are they doing? She says it before she clicks.',
+    compare: 'Point to the LOOP side, then the LIVE side. Ask which is every day and which is right now.',
+    hunt: 'Read the sentence together. She chooses the world. Point to the glowing clue only if she needs help.',
+    spellRule: 'She says the rule before she clicks. If she misses, point to the glowing letters.',
+    spellSpell: 'Say the word. She builds it with the letters. No timer.',
+    mix: 'Let Sasha choose a card. Ask her to explain the clue or rule before she clicks.'
+  };
+
+  /* ============================ STATE ============================ */
+
+  let currentTab = 'build';
+  let teacherOpen = false;
+  let guideOn = true;
+
+  const buildState = {
+    index: 0, filled: [null, null, null], tiles: [], tileEls: new Map(),
+    solved: false, locked: false, done: new Set()
+  };
+
+  const contrastState = {
+    mode: 'compare', compareIndex: 0, playIndex: 0, playSolved: false, playLocked: false
+  };
+
+  const spellState = {
+    index: 0, phase: 'rule', rule: null, slots: [], bank: [], solved: false, locked: false
+  };
+  let spellTileSeq = 0;
+
+  const mixState = {
+    selected: null, completed: new Set(), taskSolved: false, taskLocked: false, wrapShown: false
+  };
+
+  /* ============================ BUILD ============================ */
+
+  function initBuild() {
+    $('buildDots').innerHTML = BUILD_SCENES.map((_, i) => '<span class="dot" data-dot="' + i + '"></span>').join('');
+    loadBuildScene(0);
+  }
+
+  function updateBuildDots() {
+    $$('#buildDots .dot').forEach((dot, i) => {
+      dot.classList.toggle('active', i === buildState.index);
+      dot.classList.toggle('done', buildState.done.has(i));
+    });
+  }
+
+  function loadBuildScene(index) {
+    buildState.index = ((index % BUILD_SCENES.length) + BUILD_SCENES.length) % BUILD_SCENES.length;
+    buildState.filled = [null, null, null];
+    buildState.solved = false;
+    buildState.locked = false;
+
+    const scene = BUILD_SCENES[buildState.index];
+    $('buildStage').classList.remove('is-live');
+    $('buildScene').dataset.anim = scene.anim;
+    $('buildActor').textContent = scene.actor;
+    $('buildProp').textContent = scene.prop;
+    $('buildWho').textContent = scene.who;
+
+    $$('#buildRail .slot').forEach((slot) => {
+      slot.classList.remove('filled', 'correct', 'wrong');
+      slot.querySelector('.slot-value').textContent = '?';
+    });
+
+    const coreTiles = [
+      { id: 'who', text: scene.who, cat: 'who' },
+      { id: 'who-decoy', text: scene.decoyWho, cat: 'who' },
+      { id: 'be', text: scene.helper, cat: 'be' },
+      { id: 'be-decoy', text: scene.decoyHelper, cat: 'be' },
+      { id: 'verb', text: scene.verb, cat: 'verb' },
+      { id: 'verb-base', text: scene.base, cat: 'verb' },
+      { id: 'verb-other', text: scene.decoyVerb, cat: 'verb' }
+    ];
+    buildState.tiles = shuffle(coreTiles.map((tile) => ({ ...tile, used: false })));
+    $('buildTiles').innerHTML = buildState.tiles.map((tile) =>
+      '<button class="tile tile-' + tile.cat + '" data-tile-id="' + tile.id + '" type="button">' + escapeHtml(tile.text) + '</button>'
+    ).join('');
+    buildState.tileEls = new Map($$('#buildTiles .tile').map((el) => [el.dataset.tileId, el]));
+
+    $('buildNext').disabled = true;
+    $('buildSolvedHint').classList.remove('show');
+    updateBuildDots();
+    refreshTeacher();
+  }
+
+  function clearBuildSlot(slotIndex) {
+    const tileId = buildState.filled[slotIndex];
+    if (!tileId) return;
+    buildState.filled[slotIndex] = null;
+
+    const slotEl = $('buildRail').querySelector('.slot[data-slot="' + slotIndex + '"]');
+    slotEl.classList.remove('filled', 'correct', 'wrong');
+    slotEl.querySelector('.slot-value').textContent = '?';
+
+    const tile = buildState.tiles.find((item) => item.id === tileId);
+    if (tile) tile.used = false;
+    const tileEl = buildState.tileEls.get(tileId);
+    if (tileEl) {
+      tileEl.classList.remove('used');
+      tileEl.disabled = false;
+    }
+  }
+
+  function placeBuildTile(tileId) {
+    if (buildState.solved || buildState.locked) return;
+    const tile = buildState.tiles.find((item) => item.id === tileId);
+    if (!tile || tile.used) return;
+
+    const slotIndex = buildState.filled.findIndex((value) => value === null);
+    if (slotIndex === -1) return;
+
+    tile.used = true;
+    buildState.filled[slotIndex] = tileId;
+
+    const tileEl = buildState.tileEls.get(tileId);
+    if (tileEl) {
+      tileEl.classList.add('used');
+      tileEl.disabled = true;
+    }
+
+    const slotEl = $('buildRail').querySelector('.slot[data-slot="' + slotIndex + '"]');
+    slotEl.classList.add('filled');
+    slotEl.querySelector('.slot-value').textContent = tile.text;
+
+    if (buildState.filled.every(Boolean)) {
+      buildState.locked = true;
+      const sceneIndex = buildState.index;
+      const snapshot = [...buildState.filled];
+      setTimeout(() => {
+        if (buildState.index !== sceneIndex) return;
+        checkBuild(snapshot);
+      }, 200);
+    }
+  }
+
+  function checkBuild(snapshot) {
+    if (buildState.solved) return;
+    const scene = BUILD_SCENES[buildState.index];
+    const target = [scene.who, scene.helper, scene.verb];
+    const texts = snapshot.map((id) => {
+      const tile = buildState.tiles.find((item) => item.id === id);
+      return tile ? tile.text : '';
+    });
+
+    if (texts.every((text, i) => text === target[i])) {
+      buildState.solved = true;
+      buildState.locked = false;
+      buildState.done.add(buildState.index);
+      $$('#buildRail .slot').forEach((slot) => slot.classList.add('correct'));
+      $('buildStage').classList.add('is-live');
+      $('buildNext').disabled = false;
+      $('buildSolvedHint').classList.add('show');
+      updateBuildDots();
+      celebrate();
+      refreshTeacher();
+      return;
+    }
+
+    const sceneIndex = buildState.index;
+    const wrongIndexes = texts.map((text, i) => (text !== target[i] ? i : -1)).filter((i) => i >= 0);
+    wrongIndexes.forEach((i) => {
+      const slotEl = $('buildRail').querySelector('.slot[data-slot="' + i + '"]');
+      slotEl.classList.add('wrong');
+    });
+    setTimeout(() => {
+      if (buildState.index !== sceneIndex || buildState.solved) return;
+      wrongIndexes.forEach((i) => clearBuildSlot(i));
+      buildState.locked = false;
+    }, 900);
+  }
+
+  function nextBuildScene() {
+    loadBuildScene(buildState.index + 1);
+  }
+
+  function resetBuild() {
+    buildState.done.clear();
+    loadBuildScene(0);
+  }
+
+  function revealBuild() {
+    if (buildState.solved) return;
+    const scene = BUILD_SCENES[buildState.index];
+    loadBuildScene(buildState.index);
+    const target = [scene.who, scene.helper, scene.verb];
+    target.forEach((text, slotIndex) => {
+      const tile = buildState.tiles.find((item) => !item.used && item.text === text);
+      if (!tile) return;
+      tile.used = true;
+      buildState.filled[slotIndex] = tile.id;
+      const tileEl = buildState.tileEls.get(tile.id);
+      if (tileEl) {
+        tileEl.classList.add('used');
+        tileEl.disabled = true;
+      }
+      const slotEl = $('buildRail').querySelector('.slot[data-slot="' + slotIndex + '"]');
+      slotEl.classList.add('filled');
+      slotEl.querySelector('.slot-value').textContent = tile.text;
+    });
+    buildState.locked = false;
+    checkBuild([...buildState.filled]);
+  }
+
+  function handleBuildRailClick(event) {
+    const slotEl = event.target.closest('.slot');
+    if (!slotEl) return;
+    if (buildState.solved || buildState.locked) return;
+    const slotIndex = Number(slotEl.dataset.slot);
+    if (buildState.filled[slotIndex]) clearBuildSlot(slotIndex);
+  }
+
+  function handleBuildTileClick(event) {
+    const tileEl = event.target.closest('.tile');
+    if (!tileEl) return;
+    placeBuildTile(tileEl.dataset.tileId);
+  }
+
+  /* ============================ CONTRAST ============================ */
+
+  function initContrast() {
+    renderCompare();
+    renderHuntItem();
+  }
+
+  function renderCompare() {
+    const pair = COMPARE_PAIRS[contrastState.compareIndex];
+    $('compareLoopCard').innerHTML =
+      '<div class="world-head"><span class="world-icon">🔁</span><span class="world-name">LOOP</span><span class="world-mini">📅 🌍</span></div>' +
+      '<div class="compare-scene"><div class="scene-actor">' + pair.actor + '</div><div class="scene-prop">' + pair.prop + '</div></div>' +
+      '<p class="compare-sentence">' + clueMarkup(pair.loop, pair.loopClues) + '</p>';
+
+    $('compareLiveCard').innerHTML =
+      '<div class="world-head"><span class="world-icon">🎥</span><span class="world-name">LIVE</span><span class="world-mini"><span class="rec-dot"></span> 👀 👂</span></div>' +
+      '<div class="compare-scene"><div class="scene-actor">' + pair.actor + '</div><div class="scene-prop">' + pair.prop + '</div></div>' +
+      '<p class="compare-sentence">' + clueMarkup(pair.live, pair.liveClues) + '</p>';
+
+    $('compareDots').innerHTML = COMPARE_PAIRS.map((_, i) =>
+      '<span class="cdot" style="' + (i === contrastState.compareIndex ? 'background:var(--ink);transform:scale(1.25)' : '') + '"></span>'
+    ).join('');
+    refreshTeacher();
+  }
+
+  function stepCompare(direction) {
+    contrastState.compareIndex = (contrastState.compareIndex + direction + COMPARE_PAIRS.length) % COMPARE_PAIRS.length;
+    renderCompare();
+  }
+
+  function renderHuntItem() {
+    const item = HUNT_ITEMS[contrastState.playIndex];
+    contrastState.playSolved = false;
+    contrastState.playLocked = false;
+
+    $('clueIcon').textContent = item.icon;
+    $('clueSentence').innerHTML = escapeHtml(item.sentence);
+    const badge = $('clueBadge');
+    badge.textContent = '';
+    badge.classList.remove('show');
+
+    const choices = $('huntChoices');
+    choices.classList.remove('solved');
+    $$('.world-choice', choices).forEach((btn) => btn.classList.remove('correct', 'wrong'));
+    $('contrastNext').disabled = true;
+    refreshTeacher();
+  }
+
+  function revealHuntClue(item) {
+    $('clueSentence').innerHTML = clueMarkup(item.sentence, item.clues);
+    const badge = $('clueBadge');
+    badge.textContent = item.badge;
+    badge.classList.add('show');
+  }
+
+  function chooseHuntWorld(button) {
+    if (contrastState.playSolved || contrastState.playLocked) return;
+    const item = HUNT_ITEMS[contrastState.playIndex];
+    if (button.dataset.world === item.world) {
+      contrastState.playSolved = true;
+      button.classList.add('correct');
+      $('huntChoices').classList.add('solved');
+      revealHuntClue(item);
+      $('contrastNext').disabled = false;
+      celebrate();
+      refreshTeacher();
+    } else {
+      button.classList.add('wrong');
+      setTimeout(() => button.classList.remove('wrong'), 600);
+      revealHuntClue(item);
+    }
+  }
+
+  function solveHunt() {
+    if (contrastState.playSolved) return;
+    const item = HUNT_ITEMS[contrastState.playIndex];
+    const button = $('huntChoices').querySelector('.world-choice[data-world="' + item.world + '"]');
+    contrastState.playSolved = true;
+    if (button) button.classList.add('correct');
+    $('huntChoices').classList.add('solved');
+    revealHuntClue(item);
+    $('contrastNext').disabled = false;
+    celebrate();
+    refreshTeacher();
+  }
+
+  function nextHuntItem() {
+    contrastState.playIndex = (contrastState.playIndex + 1) % HUNT_ITEMS.length;
+    renderHuntItem();
+  }
+
+  function setContrastMode(mode) {
+    contrastState.mode = mode;
+    $$('.contrast-mode-btn').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.contrastMode === mode);
+    });
+    $('contrastCompare').hidden = mode !== 'compare';
+    $('contrastPlay').hidden = mode !== 'play';
+    refreshTeacher();
+  }
+
+  function resetContrast() {
+    if (contrastState.mode === 'compare') {
+      contrastState.compareIndex = 0;
+      renderCompare();
+    } else {
+      contrastState.playIndex = 0;
+      renderHuntItem();
+    }
+  }
+
+  /* ============================ SPELLING ============================ */
+
+  function initSpelling() {
+    loadSpellVerb(0);
+  }
+
+  function baseWordMarkup(word, hint) {
+    const safeWord = escapeHtml(word);
+    if (!hint || !word.endsWith(hint)) return safeWord;
+    const prefix = word.slice(0, word.length - hint.length);
+    return escapeHtml(prefix) + '<span class="hint-letter">' + escapeHtml(hint) + '</span>';
+  }
+
+  function loadSpellVerb(index) {
+    spellState.index = ((index % SPELL_VERBS.length) + SPELL_VERBS.length) % SPELL_VERBS.length;
+    spellState.phase = 'rule';
+    spellState.rule = null;
+    spellState.slots = [];
+    spellState.bank = [];
+    spellState.solved = false;
+    spellState.locked = false;
+
+    const verb = SPELL_VERBS[spellState.index];
+    $('spellIcon').textContent = verb.icon;
+    $('spellBase').innerHTML = baseWordMarkup(verb.base, verb.hint);
+    $('baseCard').classList.remove('show-hint');
+    $('spellRuleBadge').textContent = '';
+    $('spellRuleBadge').classList.remove('show');
+    $('spellOutput').classList.remove('success', 'shake');
+    $('spellOutputInner').innerHTML = '<span class="output-q">?</span>';
+    $('spellRuleArea').hidden = false;
+    $('spellLetterArea').hidden = true;
+    $('spellBank').innerHTML = '';
+    $$('#ruleGrid .rule-btn').forEach((btn) => btn.classList.remove('correct', 'wrong'));
+    $('spellNext').disabled = true;
+    refreshTeacher();
+  }
+
+  function initSpellLetters(verb) {
+    spellState.slots = Array(verb.target.length).fill(null);
+    const chars = verb.target.split('');
+    const pool = 'abcdefghijklmnopqrstuvwxyz'.split('').filter((ch) => !chars.includes(ch));
+    const decoys = shuffle(pool).slice(0, 2);
+    spellState.bank = shuffle([...chars, ...decoys]).map((ch) => ({
+      id: 'st' + (spellTileSeq += 1), ch, used: false
+    }));
+  }
+
+  function renderSpellLetters() {
+    $('spellOutputInner').innerHTML = spellState.slots.map((tileId, i) => {
+      const tile = tileId ? spellState.bank.find((item) => item.id === tileId) : null;
+      return '<button class="letter-slot ' + (tile ? 'filled' : '') + '" data-slot="' + i + '" type="button">' +
+        (tile ? escapeHtml(tile.ch) : '') + '</button>';
+    }).join('');
+
+    $('spellBank').innerHTML = spellState.bank.map((tile) =>
+      '<button class="letter-tile ' + (tile.used ? 'used' : '') + '" data-tile-id="' + tile.id + '" type="button" ' +
+      (tile.used ? 'disabled' : '') + '>' + escapeHtml(tile.ch) + '</button>'
+    ).join('');
+  }
+
+  function handleRuleClick(rule) {
+    if (spellState.phase !== 'rule' || spellState.solved) return;
+    const verb = SPELL_VERBS[spellState.index];
+    const button = $('ruleGrid').querySelector('.rule-btn[data-rule="' + rule + '"]');
+
+    if (rule !== verb.rule) {
+      if (button) {
+        button.classList.add('wrong');
+        setTimeout(() => button.classList.remove('wrong'), 600);
+      }
+      $('baseCard').classList.add('show-hint');
+      return;
+    }
+
+    if (button) button.classList.add('correct');
+    spellState.phase = 'spell';
+    spellState.rule = rule;
+    $('baseCard').classList.remove('show-hint');
+    $('spellRuleBadge').textContent = RULE_SYMBOL[rule];
+    $('spellRuleBadge').classList.add('show');
+    initSpellLetters(verb);
+    $('spellRuleArea').hidden = true;
+    $('spellLetterArea').hidden = false;
+    renderSpellLetters();
+    refreshTeacher();
+  }
+
+  function checkSpelling(index) {
+    if (spellState.index !== index || spellState.solved) return;
+    const verb = SPELL_VERBS[index];
+    const word = spellState.slots.map((id) => {
+      const tile = spellState.bank.find((item) => item.id === id);
+      return tile ? tile.ch : '';
+    }).join('');
+
+    if (word === verb.target) {
+      spellState.solved = true;
+      spellState.locked = false;
+      $$('#spellOutputInner .letter-slot').forEach((slot) => slot.classList.add('correct'));
+      $('spellOutput').classList.add('success');
+      $('spellNext').disabled = false;
+      celebrate();
+      refreshTeacher();
+      return;
+    }
+
+    const wrongIndexes = [];
+    spellState.slots.forEach((id, i) => {
+      const tile = spellState.bank.find((item) => item.id === id);
+      if (!tile || tile.ch !== verb.target[i]) wrongIndexes.push(i);
+    });
+    wrongIndexes.forEach((i) => {
+      const slotEl = $('spellOutputInner').querySelector('.letter-slot[data-slot="' + i + '"]');
+      if (slotEl) slotEl.classList.add('wrong');
+    });
+    $('spellOutput').classList.add('shake');
+
+    setTimeout(() => {
+      $('spellOutput').classList.remove('shake');
+      if (spellState.index !== index || spellState.solved) return;
+      wrongIndexes.forEach((i) => {
+        const tileId = spellState.slots[i];
+        if (!tileId) return;
+        const tile = spellState.bank.find((item) => item.id === tileId);
+        if (tile) tile.used = false;
+        spellState.slots[i] = null;
+      });
+      spellState.locked = false;
+      renderSpellLetters();
+    }, 900);
+  }
+
+  function handleSpellBankClick(event) {
+    const button = event.target.closest('.letter-tile');
+    if (!button) return;
+    if (spellState.phase !== 'spell' || spellState.solved || spellState.locked) return;
+    const tile = spellState.bank.find((item) => item.id === button.dataset.tileId);
+    if (!tile || tile.used) return;
+    const slotIndex = spellState.slots.findIndex((value) => value === null);
+    if (slotIndex === -1) return;
+
+    spellState.slots[slotIndex] = tile.id;
+    tile.used = true;
+    renderSpellLetters();
+
+    if (!spellState.slots.includes(null)) {
+      spellState.locked = true;
+      const verbIndex = spellState.index;
+      setTimeout(() => {
+        if (spellState.index !== verbIndex) return;
+        checkSpelling(verbIndex);
+      }, 160);
+    }
+  }
+
+  function handleSpellSlotClick(event) {
+    const button = event.target.closest('.letter-slot');
+    if (!button) return;
+    if (spellState.phase !== 'spell' || spellState.solved || spellState.locked) return;
+    const slotIndex = Number(button.dataset.slot);
+    const tileId = spellState.slots[slotIndex];
+    if (!tileId) return;
+    const tile = spellState.bank.find((item) => item.id === tileId);
+    if (tile) tile.used = false;
+    spellState.slots[slotIndex] = null;
+    renderSpellLetters();
+  }
+
+  function clearSpelling() {
+    if (spellState.phase !== 'spell' || spellState.solved || spellState.locked) return;
+    spellState.slots = spellState.slots.map(() => null);
+    spellState.bank.forEach((tile) => { tile.used = false; });
+    renderSpellLetters();
+  }
+
+  function revealSpelling() {
+    if (spellState.solved) return;
+    const verb = SPELL_VERBS[spellState.index];
+    spellState.phase = 'spell';
+    spellState.rule = verb.rule;
+    spellState.solved = true;
+    spellState.locked = false;
+    $('spellRuleBadge').textContent = RULE_SYMBOL[verb.rule];
+    $('spellRuleBadge').classList.add('show');
+    $('baseCard').classList.remove('show-hint');
+    $('spellRuleArea').hidden = true;
+    $('spellLetterArea').hidden = false;
+    initSpellLetters(verb);
+
+    for (let i = 0; i < verb.target.length; i += 1) {
+      const tile = spellState.bank.find((item) => !item.used && item.ch === verb.target[i]);
+      if (tile) {
+        tile.used = true;
+        spellState.slots[i] = tile.id;
+      }
+    }
+    renderSpellLetters();
+    $$('#spellOutputInner .letter-slot').forEach((slot) => slot.classList.add('correct'));
+    $('spellOutput').classList.add('success');
+    $('spellOutput').classList.remove('shake');
+    $('spellNext').disabled = false;
+    celebrate();
+    refreshTeacher();
+  }
+
+  function nextSpellVerb() {
+    loadSpellVerb(spellState.index + 1);
+  }
+
+  /* ============================ FINAL MIX ============================ */
+
+  function initMix() {
+    renderMixBoard();
+  }
+
+  function renderMixBoard() {
+    $('mixBoard').innerHTML = MIX_CARDS.map((card, i) => {
+      const done = mixState.completed.has(i);
+      const selected = mixState.selected === i;
+      return '<button class="mix-card ' + (selected ? 'selected ' : '') + (done ? 'done' : '') + '" data-mix="' + i + '" type="button" ' +
+        (done ? 'disabled' : '') + '>' +
+        '<span class="mix-num">' + (i + 1) + '</span>' +
+        '<span class="mix-icon">' + card.icon + '</span>' +
+        '<span class="mix-label">' + card.label + '</span>' +
+        (done ? '<span class="mix-check">✓</span>' : '') +
+        '</button>';
+    }).join('');
+  }
+
+  function predicateHtml(text) {
+    const parts = text.split(' ');
+    if (parts.length < 2) return escapeHtml(text);
+    return '<span class="chunk chunk-be">' + escapeHtml(parts[0]) + '</span>' +
+      '<span class="chunk chunk-verb">' + escapeHtml(parts.slice(1).join(' ')) + '</span>';
+  }
+
+  function mixWorldButtons() {
+    return '<div class="world-choices">' +
+      '<button class="world-choice loop-choice" data-world="loop" type="button"><span class="wc-icon">🔁</span><span class="wc-name">LOOP</span><span class="wc-mini">📅 🌍</span></button>' +
+      '<button class="world-choice live-choice" data-world="live" type="button"><span class="wc-icon">🎥</span><span class="wc-name">LIVE</span><span class="wc-mini">👀 👂</span></button>' +
+      '</div>';
+  }
+
+  function renderMixTask() {
+    const task = $('mixTask');
+    const i = mixState.selected;
+
+    if (i === null || mixState.wrapShown) {
+      task.hidden = true;
+      task.innerHTML = '';
+      task.classList.remove('solved');
+      return;
+    }
+
+    const card = MIX_CARDS[i];
+    task.classList.remove('solved');
+    task.hidden = false;
+    let body = '';
+
+    if (card.type === 'build') {
+      body =
+        '<div class="mix-task-head"><span class="task-tag">' + card.icon + ' ' + card.label + '</span><span>CARD ' + (i + 1) + '</span></div>' +
+        '<div class="mix-scene"><span class="mix-actor">' + card.actor + '</span><span class="mix-prop">' + card.prop + '</span></div>' +
+        '<p class="mix-sentence">' + escapeHtml(card.sentenceStart) + ' <span class="blank">?</span></p>' +
+        '<div class="mix-options">' + card.options.map((option) =>
+          '<button class="mix-opt" data-answer="' + escapeHtml(option) + '" data-correct="' + (option === card.answer) + '" type="button">' +
+          predicateHtml(option) + '</button>'
+        ).join('') + '</div>';
+    } else if (card.type === 'contrast') {
+      body =
+        '<div class="mix-task-head"><span class="task-tag">' + card.icon + ' ' + card.label + '</span><span>CARD ' + (i + 1) + '</span></div>' +
+        '<p class="mix-sentence" id="mixSentence">' + escapeHtml(card.sentence) + '</p>' +
+        mixWorldButtons();
+    } else {
+      body =
+        '<div class="mix-task-head"><span class="task-tag">' + card.icon + ' ' + card.label + '</span><span>CARD ' + (i + 1) + '</span></div>' +
+        '<div class="mix-spell-top"><span class="mix-spell-icon">' + card.icon2 + '</span><span class="mix-base-word">' +
+        escapeHtml(card.base) + '<span class="plus-ing">+ ing</span></span></div>' +
+        '<div class="mix-options">' + card.options.map((option) =>
+          '<button class="mix-opt" data-answer="' + escapeHtml(option) + '" data-correct="' + (option === card.answer) + '" type="button">' +
+          escapeHtml(option) + '</button>'
+        ).join('') + '</div>';
+    }
+
+    task.innerHTML = body;
+  }
+
+  function selectMixCard(index) {
+    if (index < 0 || index >= MIX_CARDS.length || mixState.completed.has(index)) return;
+    mixState.selected = index;
+    mixState.taskSolved = false;
+    mixState.taskLocked = false;
+    mixState.wrapShown = false;
+    $('mixWrap').hidden = true;
+    $('mixIntro').hidden = false;
+    $('mixTask').classList.remove('solved');
+    renderMixBoard();
+    renderMixTask();
+    refreshTeacher();
+  }
+
+  function solveMix(clickedEl) {
+    if (mixState.selected === null || mixState.taskSolved || mixState.wrapShown) return;
+    mixState.taskSolved = true;
+    const index = mixState.selected;
+    const card = MIX_CARDS[index];
+    mixState.completed.add(index);
+
+    const task = $('mixTask');
+    task.classList.add('solved');
+
+    if (!clickedEl) {
+      if (card.type === 'contrast') {
+        const worldBtn = task.querySelector('.world-choice[data-world="' + card.world + '"]');
+        if (worldBtn) worldBtn.classList.add('correct');
+      } else {
+        const correctBtn = task.querySelector('.mix-opt[data-correct="true"]');
+        if (correctBtn) correctBtn.classList.add('correct');
+      }
+    }
+
+    if (card.type === 'contrast') {
+      const sentence = $('mixSentence');
+      if (sentence) sentence.innerHTML = clueMarkup(card.sentence, card.clues);
+    }
+
+    renderMixBoard();
+    celebrate();
+    refreshTeacher();
+
+    if (mixState.completed.size === MIX_CARDS.length) {
+      setTimeout(() => {
+        if (mixState.completed.size === MIX_CARDS.length && currentTab === 'mix') showMixWrap();
+      }, 900);
+    }
+  }
+
+  function showMixWrap() {
+    if (mixState.wrapShown) return;
+    mixState.wrapShown = true;
+    $('mixTask').hidden = true;
+    $('mixIntro').hidden = true;
+    $('mixWrap').hidden = false;
+    refreshTeacher();
+  }
+
+  function resetMix() {
+    mixState.selected = null;
+    mixState.completed.clear();
+    mixState.taskSolved = false;
+    mixState.taskLocked = false;
+    mixState.wrapShown = false;
+    $('mixWrap').hidden = true;
+    $('mixIntro').hidden = false;
+    const task = $('mixTask');
+    task.hidden = true;
+    task.innerHTML = '';
+    task.classList.remove('solved');
+    renderMixBoard();
+    refreshTeacher();
+  }
+
+  function nextMixCard() {
+    const total = MIX_CARDS.length;
+    if (mixState.completed.size === total) return;
+    const start = mixState.selected === null ? 0 : (mixState.selected + 1) % total;
+    for (let k = 0; k < total; k += 1) {
+      const index = (start + k) % total;
+      if (!mixState.completed.has(index)) {
+        selectMixCard(index);
+        return;
+      }
+    }
+  }
+
+  function chooseMixOption(button) {
+    if (mixState.taskSolved || mixState.taskLocked) return;
+    const card = MIX_CARDS[mixState.selected];
+    if (!card || card.type === 'contrast') return;
+    if (button.dataset.correct === 'true') {
+      button.classList.add('correct');
+      solveMix(button);
+    } else {
+      button.classList.add('wrong');
+      setTimeout(() => button.classList.remove('wrong'), 600);
+    }
+  }
+
+  function chooseMixWorld(button) {
+    if (mixState.taskSolved || mixState.taskLocked) return;
+    const card = MIX_CARDS[mixState.selected];
+    if (!card || card.type !== 'contrast') return;
+    if (button.dataset.world === card.world) {
+      button.classList.add('correct');
+      solveMix(button);
+    } else {
+      button.classList.add('wrong');
+      setTimeout(() => button.classList.remove('wrong'), 600);
+      const sentence = $('mixSentence');
+      if (sentence) sentence.innerHTML = clueMarkup(card.sentence, card.clues);
+    }
+  }
+
+  function handleMixTaskClick(event) {
+    const option = event.target.closest('.mix-opt');
+    if (option) {
+      chooseMixOption(option);
+      return;
+    }
+    const world = event.target.closest('.world-choice');
+    if (world) chooseMixWorld(world);
+  }
+
+  function revealMix() {
+    if (mixState.selected === null || mixState.taskSolved || mixState.wrapShown) return;
+    solveMix(null);
+  }
+
+  /* ============================ TEACHER / ROUTING ============================ */
+
+  function isRevealDisabled() {
+    if (currentTab === 'build') return buildState.solved;
+    if (currentTab === 'contrast') return contrastState.mode === 'compare' || contrastState.playSolved;
+    if (currentTab === 'spelling') return spellState.solved;
+    if (currentTab === 'mix') {
+      return mixState.selected === null || mixState.taskSolved || mixState.completed.size === MIX_CARDS.length;
+    }
+    return true;
+  }
+
+  function refreshTeacher() {
+    const cueEl = $('teacherCue');
+    const answerEl = $('teacherAnswer');
+    if (!cueEl || !answerEl) return;
+
+    let cue = '';
+    let answer = '';
+
+    if (currentTab === 'build') {
+      const scene = BUILD_SCENES[buildState.index];
+      cue = CUES.build;
+      answer = scene.who + ' ' + scene.helper + ' ' + scene.verb + '.' + (buildState.solved ? ' ✓' : '');
+    } else if (currentTab === 'contrast') {
+      if (contrastState.mode === 'compare') {
+        const pair = COMPARE_PAIRS[contrastState.compareIndex];
+        cue = CUES.compare;
+        answer = 'LOOP: ' + pair.loop + '\nLIVE: ' + pair.live;
+      } else {
+        const item = HUNT_ITEMS[contrastState.playIndex];
+        cue = CUES.hunt;
+        answer = item.world.toUpperCase() + ' — ' + (item.clues.length ? item.clues.join(' + ') : 'always true');
+      }
+    } else if (currentTab === 'spelling') {
+      const verb = SPELL_VERBS[spellState.index];
+      cue = spellState.phase === 'rule' ? CUES.spellRule : CUES.spellSpell;
+      answer = verb.base + ' → ' + verb.target + ' — ' + RULE_NAME[verb.rule];
+    } else if (currentTab === 'mix') {
+      cue = CUES.mix;
+      answer = mixState.selected === null ? 'Pick a card.' : MIX_CARDS[mixState.selected].answerText;
+    }
+
+    cueEl.textContent = cue;
+    answerEl.textContent = answer;
+
+    const revealBtn = $('btnReveal');
+    if (revealBtn) revealBtn.disabled = isRevealDisabled();
+
+    const nextBtn = $('btnNext');
+    if (nextBtn) nextBtn.disabled = currentTab === 'mix' && mixState.completed.size === MIX_CARDS.length;
+
+    const guideBtn = $('btnGuide');
+    if (guideBtn) {
+      guideBtn.style.display = currentTab === 'build' ? '' : 'none';
+      guideBtn.classList.toggle('active', guideOn);
+      guideBtn.textContent = guideOn ? '👓 GUIDE: ON' : '👓 GUIDE: OFF';
+    }
+  }
+
+  function setGuide(on) {
+    guideOn = Boolean(on);
+    document.body.classList.toggle('guide-on', guideOn);
+    document.body.classList.toggle('guide-off', !guideOn);
+    refreshTeacher();
+  }
+
+  function switchTab(tab) {
+    if (!['build', 'contrast', 'spelling', 'mix'].includes(tab)) return;
+    currentTab = tab;
+    $$('.tab-btn').forEach((btn) => {
+      const active = btn.dataset.tab === tab;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-selected', String(active));
+    });
+    $$('.tab-panel').forEach((panel) => {
+      panel.classList.toggle('active', panel.dataset.panel === tab);
+    });
+    refreshTeacher();
+  }
+
+  function setDock(open) {
+    teacherOpen = Boolean(open);
+    const dock = $('teacherDock');
+    const toggle = $('teacherToggle');
+    dock.classList.toggle('open', teacherOpen);
+    dock.setAttribute('aria-hidden', String(!teacherOpen));
+    toggle.classList.toggle('active', teacherOpen);
+    toggle.setAttribute('aria-pressed', String(teacherOpen));
+    if (teacherOpen) refreshTeacher();
+  }
+
+  function revealCurrent() {
+    if (isRevealDisabled()) return;
+    if (currentTab === 'build') revealBuild();
+    else if (currentTab === 'contrast') solveHunt();
+    else if (currentTab === 'spelling') revealSpelling();
+    else if (currentTab === 'mix') revealMix();
+  }
+
+  function nextCurrent() {
+    if (currentTab === 'build') nextBuildScene();
+    else if (currentTab === 'contrast') {
+      if (contrastState.mode === 'compare') stepCompare(1);
+      else nextHuntItem();
+    } else if (currentTab === 'spelling') nextSpellVerb();
+    else if (currentTab === 'mix') nextMixCard();
+  }
+
+  function resetCurrentTab() {
+    if (currentTab === 'build') resetBuild();
+    else if (currentTab === 'contrast') resetContrast();
+    else if (currentTab === 'spelling') loadSpellVerb(0);
+    else if (currentTab === 'mix') resetMix();
+  }
+
+  function onKeydown(event) {
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    const key = event.key;
+    if (key >= '1' && key <= '4') {
+      event.preventDefault();
+      switchTab(['build', 'contrast', 'spelling', 'mix'][Number(key) - 1]);
+      return;
+    }
+    const lower = key.toLowerCase();
+    if (event.code === 'Space') {
+      event.preventDefault();
+      revealCurrent();
+    } else if (lower === 'n') {
+      event.preventDefault();
+      nextCurrent();
+    } else if (lower === 'r') {
+      event.preventDefault();
+      resetCurrentTab();
+    } else if (lower === 't') {
+      event.preventDefault();
+      setDock(!teacherOpen);
+    } else if (lower === 'escape') {
+      setDock(false);
+    }
+  }
+
+  function bindEvents() {
+    $$('.tab-btn').forEach((btn) => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
+    $('teacherToggle').addEventListener('click', () => setDock(!teacherOpen));
+    $('dockClose').addEventListener('click', () => setDock(false));
+    $('btnReveal').addEventListener('click', revealCurrent);
+    $('btnNext').addEventListener('click', nextCurrent);
+    $('btnReset').addEventListener('click', resetCurrentTab);
+    $('btnGuide').addEventListener('click', () => setGuide(!guideOn));
+
+    $('buildRail').addEventListener('click', handleBuildRailClick);
+    $('buildTiles').addEventListener('click', handleBuildTileClick);
+    $('buildNext').addEventListener('click', nextBuildScene);
+
+    $$('.contrast-mode-btn').forEach((btn) => btn.addEventListener('click', () => setContrastMode(btn.dataset.contrastMode)));
+    $('comparePrev').addEventListener('click', () => stepCompare(-1));
+    $('compareNext').addEventListener('click', () => stepCompare(1));
+    $('huntChoices').addEventListener('click', (event) => {
+      const btn = event.target.closest('.world-choice');
+      if (btn) chooseHuntWorld(btn);
+    });
+    $('contrastNext').addEventListener('click', nextHuntItem);
+
+    $('ruleGrid').addEventListener('click', (event) => {
+      const btn = event.target.closest('.rule-btn');
+      if (btn) handleRuleClick(btn.dataset.rule);
+    });
+    $('spellOutputInner').addEventListener('click', handleSpellSlotClick);
+    $('spellBank').addEventListener('click', handleSpellBankClick);
+    $('spellClear').addEventListener('click', clearSpelling);
+    $('spellNext').addEventListener('click', nextSpellVerb);
+
+    $('mixBoard').addEventListener('click', (event) => {
+      const btn = event.target.closest('.mix-card');
+      if (btn) selectMixCard(Number(btn.dataset.mix));
+    });
+    $('mixTask').addEventListener('click', handleMixTaskClick);
+    $('mixReplay').addEventListener('click', resetMix);
+
+    document.addEventListener('keydown', onKeydown);
+  }
+
+  function init() {
+    initBuild();
+    initContrast();
+    initSpelling();
+    initMix();
+    bindEvents();
+    setGuide(true);
+    switchTab('build');
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
+</script>
+</body>
+</html>
